@@ -115,8 +115,8 @@
     <string name="nav_cancel">Ikkanċella n-navigazzjoni</string>
     <string name="channel_nav">Navigazzjoni</string>
 
-    <string name="settings_title">Settings</string>
-    <string name="menu_settings">Settings</string>
+    <string name="settings_title">Issettjar</string>
+    <string name="menu_settings">Issettjar</string>
     <string name="menu_update">Iċċekkja għal aġġornamenti</string>
     <string name="menu_contrast_on">Kuntrast għoli (għax-xemx qawwija)</string>
     <string name="menu_contrast_off">Kuluri normali</string>
