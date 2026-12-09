@@ -23,7 +23,10 @@ tap_text() {   # tap the first view whose text or content-desc matches (regex)
   local b
   b=$(adb shell cat /sdcard/ui.xml | tr '>' '\n' | grep -E "(text|content-desc)=\"($1)\"" | head -1 \
       | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')
-  if [ -z "$b" ]; then echo "(no view '$1')"; return 1; fi
+  if [ -z "$b" ]; then
+    echo "(no view '$1'; on screen: $(adb shell cat /sdcard/ui.xml | grep -oE '(text|content-desc)="[^"]+"' | head -25 | tr '\n' ' '))"
+    return 1
+  fi
   set -- $b
   adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 ))
 }
