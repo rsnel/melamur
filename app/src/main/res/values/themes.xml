@@ -44,6 +44,15 @@
         <item name="shapeAppearanceCornerMedium">@style/ShapeAppearance.Material3.Corner.Medium</item>
     </style>
 
+    <!-- the splash is drawn black: keep the system bars black too -->
+    <style name="Theme.MelaMur.Splash">
+        <item name="android:statusBarColor">@color/mm_black</item>
+        <item name="android:navigationBarColor">@color/mm_black</item>
+        <item name="android:windowBackground">@color/mm_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
     <style name="ThemeOverlay.MelaMur.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog" />
 
     <!-- high contrast: dialog buttons, highlights and picker headers in white on black

@@ -1454,8 +1454,8 @@ class MainActivity : AppCompatActivity(), LocationListener {
             getString(if (highContrast) R.string.menu_contrast_off else R.string.menu_contrast_on))
         if (Settings.debug(this)) items.add(getString(R.string.menu_debug))
         items.add(getString(R.string.privacy)); items.add(getString(R.string.menu_about))
-        HcDialog(this).setItems(items.toTypedArray()) { _, w ->
-            when (items[w]) {
+        val pick: (String) -> Unit = { item ->
+            when (item) {
                 getString(R.string.menu_settings) -> openSettings()
                 getString(R.string.menu_reload) -> reloadMenu()
                 getString(R.string.menu_update) -> UpdateFlow(this).start()
@@ -1466,7 +1466,14 @@ class MainActivity : AppCompatActivity(), LocationListener {
                 getString(R.string.privacy) -> showConsent(false)
                 getString(R.string.menu_about) -> showAbout()
             }
-        }.show()
+        }
+        // a Material popup menu at the menu button; in high contrast a dialog, whose window
+        // can take the black-and-white filter
+        if (highContrast) { HcDialog(this).setItems(items.toTypedArray()) { _, w -> pick(items[w]) }.show(); return }
+        val pm = androidx.appcompat.widget.PopupMenu(this, tabMisc, android.view.Gravity.END)
+        items.forEachIndexed { i, t -> pm.menu.add(0, i, i, t) }
+        pm.setOnMenuItemClickListener { pick(items[it.itemId]); true }
+        pm.show()
     }
 
     private fun openSettings() {

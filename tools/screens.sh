@@ -47,12 +47,14 @@ for theme in light dark; do
   tap_text 'Ivvjaġġa|Navigate' && shot ${theme}_4_navigate
   tap_text 'Esplora|Explore'
   tap_text 'Menu' && shot ${theme}_5_menu
+  tap_text 'Settings' && shot ${theme}_5b_settings
   adb shell input keyevent BACK; sleep 1
   # the text view: pull from the right edge
   adb shell input swipe 1075 1300 300 1300 300; shot ${theme}_6_text
   adb shell input swipe 5 1300 800 1300 300; sleep 1
   # switch to English with the flag and look at Navigate again
-  tap_text 'Lingwa.*|Language.*' && sleep 3 && tap_text 'Navigate' && shot ${theme}_7_navigate_en
-  tap_text 'Language.*' ; sleep 3
+  tap_text 'Lingwa.*|Language.*'; sleep 4
+  tap_text 'Navigate|Ivvjaġġa' && shot ${theme}_7_navigate_lang
+  tap_text 'Lingwa.*|Language.*'; sleep 4
 done
 echo "done"
