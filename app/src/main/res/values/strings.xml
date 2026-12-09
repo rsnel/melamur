@@ -10,6 +10,7 @@
     <string name="center" translatable="false">◎</string>
     <string name="center_following" translatable="false">◉</string>
     <string name="center_heading" translatable="false">▲</string>
+    <string name="cd_center">My location</string>
     <string name="cd_compass">Turn map to north up</string>
     <string name="privacy">Privacy</string>
     <string name="menu" translatable="false">☰</string>

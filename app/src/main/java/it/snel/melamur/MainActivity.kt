@@ -2,10 +2,15 @@ package it.snel.melamur
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
-import android.app.AlertDialog
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.timepicker.MaterialTimePicker
+import com.google.android.material.timepicker.TimeFormat
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -48,7 +53,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-class MainActivity : Activity(), LocationListener {
+class MainActivity : AppCompatActivity(), LocationListener {
     private lateinit var map: MapView
     private lateinit var status: TextView
     private lateinit var nextStop: TextView
@@ -84,8 +89,11 @@ class MainActivity : Activity(), LocationListener {
     private var departWhen: LocalDateTime? = null
     private var lastItinerary: Itinerary? = null
 
-    private val white = Color.WHITE
-    private val grey = Color.rgb(176, 176, 176)
+    // text colours from the Material theme (light or dark)
+    private fun themeColor(attr: Int) = MaterialColors.getColor(this, attr, Color.GRAY)
+    private val white by lazy { themeColor(com.google.android.material.R.attr.colorOnSurface) }
+    private val grey by lazy { themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant) }
+    private val accent by lazy { themeColor(androidx.appcompat.R.attr.colorPrimary) }
 
     // modes (role) × views, orthogonal
     enum class Mode { EXPLORE, NAVIGATE }
@@ -124,7 +132,7 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var panel: View
     private lateinit var textPanel: android.widget.ScrollView
     private lateinit var textContent: LinearLayout
-    private lateinit var centerBtn: Button
+    private lateinit var centerBtn: FloatingActionButton
     private lateinit var lineFitBtn: Button
     private var lineBounds: FloatArray? = null       // LINE: world extent of the line on the map
     // "Show whole line" is offered when the line appears on the map (picked, or back from
@@ -138,7 +146,10 @@ class MainActivity : Activity(), LocationListener {
     private lateinit var edgeLeft: android.widget.ImageView
     private lateinit var edgeRight: android.widget.ImageView
     private lateinit var swipeHint: TextView
-    private lateinit var tabMisc: ImageButton
+    private lateinit var tabMisc: View
+    private lateinit var modeGroup: MaterialButtonToggleGroup
+    private var tabTints: Triple<ColorStateList?, ColorStateList?, ColorStateList?>? = null
+    private lateinit var searchBox: View
     private lateinit var timeBtn: Button
     private lateinit var planBtn: Button
     private lateinit var navOptions: View
@@ -160,9 +171,6 @@ class MainActivity : Activity(), LocationListener {
     // last known position (real GPS, or the simulated one in debug), for distances
     private var myLat: Double? = null
     private var myLon: Double? = null
-    private val tabOn = Color.rgb(238, 0, 0)
-    private val tabOff = Color.rgb(60, 60, 60)
-    private val iconOff = Color.rgb(150, 150, 150)
 
     override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(Lang.wrap(base))
 
@@ -185,8 +193,8 @@ class MainActivity : Activity(), LocationListener {
         lm = getSystemService(LocationManager::class.java)
 
         zoomBox = findViewById(R.id.zoomBox)
-        findViewById<Button>(R.id.zoomIn).setOnClickListener { map.zoomBy(2f) }
-        findViewById<Button>(R.id.zoomOut).setOnClickListener { map.zoomBy(0.5f) }
+        findViewById<View>(R.id.zoomIn).setOnClickListener { map.zoomBy(2f) }
+        findViewById<View>(R.id.zoomOut).setOnClickListener { map.zoomBy(0.5f) }
         centerBtn = findViewById(R.id.center)
         lineFitBtn = findViewById(R.id.lineFit)
         lineFitBtn.setOnClickListener { fitLine() }
@@ -200,15 +208,16 @@ class MainActivity : Activity(), LocationListener {
                 else -> map.setHeadingUpMode(false)
             }
         }
-        // ◎ not following, ◉ following, ▲ heading-up; the compass sensor only runs in heading-up
+        // not following, following, heading-up; the compass sensor only runs in heading-up
         map.onTrackChanged = { f, h ->
-            centerBtn.setText(when { h -> R.string.center_heading; f -> R.string.center_following; else -> R.string.center })
+            centerBtn.setImageResource(when { h -> R.drawable.ic_navigation; f -> R.drawable.ic_my_location; else -> R.drawable.ic_location_searching })
             updateHeadingSensor(); updateDebug()
         }
         compassBtn = findViewById(R.id.compass)
         compassBtn.setOnClickListener { map.resetNorth() }
         map.onBearingChanged = { b -> compassBtn.rotation = -b; updateCompass() }
         searchBar = findViewById(R.id.searchBar); searchResults = findViewById(R.id.searchResults)
+        searchBox = findViewById(R.id.searchBox); modeGroup = findViewById(R.id.modeGroup)
         startInput = findViewById(R.id.startInput); endInput = findViewById(R.id.endInput)
         navInputs = findViewById(R.id.navInputs)
         setupSearchInputs()
@@ -248,7 +257,6 @@ class MainActivity : Activity(), LocationListener {
                 recreate()
             }
         }
-        tabMisc.imageTintList = ColorStateList.valueOf(iconOff)
         findViewById<Button>(R.id.swapEnds).setOnClickListener { swapEndpoints() }
         timeBtn.setOnClickListener { pickDateTime { departWhen = it; refreshTimeLabel() } }
         planBtn.setOnClickListener { runPlan() }
@@ -376,17 +384,23 @@ class MainActivity : Activity(), LocationListener {
         val hc = highContrast
         map.highContrast = hc
         HighContrast.apply(this, window)
-        // red text would turn almost black under the filter
-        destination.setTextColor(if (hc) Color.WHITE else Color.rgb(238, 0, 0))
         refreshTabs()
     }
 
     private fun refreshTabs() {
-        // high contrast: the chosen mode is white with black text, the other black with white text
-        val on = if (highContrast) Color.WHITE else tabOn
-        for ((b, sel) in listOf(tabExplore to (mode == Mode.EXPLORE), tabNavigate to (mode == Mode.NAVIGATE))) {
-            b.backgroundTintList = ColorStateList.valueOf(if (sel) on else tabOff)
-            b.setTextColor(if (sel && highContrast) Color.BLACK else Color.WHITE)
+        // the segmented mode button shows the mode in use
+        val want = if (mode == Mode.EXPLORE) R.id.tabExplore else R.id.tabNavigate
+        if (modeGroup.checkedButtonId != want) modeGroup.check(want)
+        // high contrast: the selected light tint would vanish under the filter, so fill the
+        // chosen mode solid (text colour) with surface-coloured text, as a clear inverse
+        for (b in listOf(tabExplore, tabNavigate)) {
+            val mb = b as MaterialButton
+            if (tabTints == null) tabTints = Triple(mb.backgroundTintList, mb.textColors, mb.iconTint)
+            val sel = b.id == want
+            if (highContrast && sel) {
+                val fg = ColorStateList.valueOf(themeColor(com.google.android.material.R.attr.colorSurface))
+                mb.backgroundTintList = ColorStateList.valueOf(white); mb.setTextColor(fg); mb.iconTint = fg
+            } else tabTints?.let { (bg, tx, ic) -> mb.backgroundTintList = bg; mb.setTextColor(tx); mb.iconTint = ic }
         }
         // the edge handles show the view a pull would bring in
         val other = if (viewKind == ViewKind.MAP) R.drawable.ic_text else R.drawable.ic_map
@@ -409,7 +423,7 @@ class MainActivity : Activity(), LocationListener {
         val nav = mode == Mode.NAVIGATE
         val active = NavHub.snapshot.active
         fun show(v: View, on: Boolean) { v.visibility = if (on) View.VISIBLE else View.GONE }
-        show(searchBar, !nav)
+        show(searchBox, !nav)
         show(navActive, nav && active)
         show(navOptions, nav && !active && navState == NavState.OPTIONS)
         show(navSelected, nav && !active && navState == NavState.SELECTED)
@@ -752,8 +766,9 @@ class MainActivity : Activity(), LocationListener {
         if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
         val p = (4 * resources.displayMetrics.density).toInt(); setPadding(0, p, 0, p)
     }
-    private fun smallBtn(label: String, onClick: () -> Unit) = Button(this).apply {
-        text = label; isAllCaps = false; setTextColor(white); backgroundTintList = ColorStateList.valueOf(tabOff)
+    private fun smallBtn(label: String, onClick: () -> Unit) =
+        (layoutInflater.inflate(R.layout.btn_tonal, textContent, false) as MaterialButton).apply {
+        text = label
         setOnClickListener { onClick() }
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             .apply { marginEnd = (6 * resources.displayMetrics.density).toInt() }
@@ -1009,7 +1024,12 @@ class MainActivity : Activity(), LocationListener {
                         gravity = android.view.Gravity.CENTER
                         setPadding(0, (8 * d).toInt(), 0, (8 * d).toInt())
                         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                        if (i == nextIdx) setBackgroundColor(Color.rgb(60, 60, 60))
+                        if (i == nextIdx) {
+                            background = android.graphics.drawable.GradientDrawable().apply {
+                                cornerRadius = 12 * d; setColor(themeColor(com.google.android.material.R.attr.colorPrimaryContainer))
+                            }
+                            setTextColor(themeColor(com.google.android.material.R.attr.colorOnPrimaryContainer))
+                        }
                         setOnClickListener { selectLine(code, dir, trip = dep.tripId) }
                     }
                     row!!.addView(t)
@@ -1496,14 +1516,14 @@ class MainActivity : Activity(), LocationListener {
     }
 
     private fun searchResultAdapter() = object : ArrayAdapter<SearchResult>(
-        this, android.R.layout.simple_list_item_2, android.R.id.text1, ArrayList()
+        this, R.layout.search_item, android.R.id.text1, ArrayList()
     ) {
         override fun getView(pos: Int, cv: View?, parent: ViewGroup): View {
             val v = super.getView(pos, cv, parent); val r = getItem(pos)!!
-            v.findViewById<TextView>(android.R.id.text1).apply { text = r.label; setTextColor(white) }
+            v.findViewById<TextView>(android.R.id.text1).apply { text = r.label }
             val dist = distanceFromMe(r.lat, r.lon)
             v.findViewById<TextView>(android.R.id.text2).apply {
-                text = if (dist != null) "${r.sublabel}  ·  $dist" else r.sublabel; setTextColor(grey)
+                text = if (dist != null) "${r.sublabel}  ·  $dist" else r.sublabel
             }
             return v
         }
@@ -1645,13 +1665,26 @@ class MainActivity : Activity(), LocationListener {
     private fun hm(m: Int) = Malta.hhmm(m)
 
     private fun pickDateTime(onPicked: (LocalDateTime) -> Unit) {
+        // Material 3 date picker, then the time picker (24 h); the date picker works in UTC millis
         val now = LocalDateTime.now(Malta.ZONE)
-        val th = HighContrast.dialogTheme(this)
-        DatePickerDialog(this, th, { _, y, mo, d ->
-            TimePickerDialog(this, th, { _, h, mi ->
-                onPicked(LocalDateTime.of(y, mo + 1, d, h, mi))
-            }, now.hour, now.minute, true).let { HighContrast.dialog(it) }.show()
-        }, now.year, now.monthValue - 1, now.dayOfMonth).let { HighContrast.dialog(it) }.show()
+        val today = now.toLocalDate().atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        val dp = MaterialDatePicker.Builder.datePicker().setSelection(today)
+            .setTitleText(getString(R.string.planner_time, "")).build()
+        dp.addOnPositiveButtonClickListener { ms ->
+            val date = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneOffset.UTC).toLocalDate()
+            val tp = MaterialTimePicker.Builder().setTimeFormat(TimeFormat.CLOCK_24H)
+                .setHour(now.hour).setMinute(now.minute).build()
+            tp.addOnPositiveButtonClickListener { onPicked(date.atTime(tp.hour, tp.minute)) }
+            tp.show(supportFragmentManager, "time"); highContrastFragment(tp)
+        }
+        dp.show(supportFragmentManager, "date"); highContrastFragment(dp)
+    }
+
+    /** High contrast for a dialog fragment once its window exists. */
+    private fun highContrastFragment(f: androidx.fragment.app.DialogFragment) {
+        if (!highContrast) return
+        supportFragmentManager.executePendingTransactions()
+        f.dialog?.window?.let { HighContrast.apply(this, it) }
     }
 
     // ---------------- navigation
@@ -1846,9 +1879,13 @@ class MainActivity : Activity(), LocationListener {
     private fun colorRow(swatches: List<List<Int>>, line1: String, line2: String): View {
         val d = resources.displayMetrics.density
         fun px(v: Float) = (v * d).toInt()
+        // a Material list item: ripple on tap, at least 56 dp high
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(px(12f), px(10f), px(12f), px(10f))
+            setPadding(px(12f), px(10f), px(12f), px(10f)); minimumHeight = px(56f)
+            val tv = android.util.TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+            setBackgroundResource(tv.resourceId)
         }
         for (sw in swatches.take(4)) row.addView(LineSwatch(this, sw).apply {
             layoutParams = LinearLayout.LayoutParams(px(16f), px(16f)).apply { marginEnd = px(5f) }
@@ -1856,7 +1893,7 @@ class MainActivity : Activity(), LocationListener {
         row.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(px(4f), 0, 0, 0)
             addView(TextView(this@MainActivity).apply { text = line1; setTextColor(white); textSize = 16f })
-            addView(TextView(this@MainActivity).apply { text = line2; setTextColor(grey); textSize = 13f })
+            addView(TextView(this@MainActivity).apply { text = line2; setTextColor(grey); textSize = 14f })
         })
         return row
     }

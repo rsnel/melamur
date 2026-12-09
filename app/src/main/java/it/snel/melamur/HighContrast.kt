@@ -1,6 +1,7 @@
 package it.snel.melamur
 
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.app.Dialog
 import android.content.Context
 import android.graphics.ColorMatrix
@@ -37,11 +38,12 @@ object HighContrast {
 
     fun <D : Dialog> dialog(d: D): D { apply(d.context, d.window); return d }
 
-    /** Theme for dialogs: white accents in high contrast, else the app's (0 = default). */
-    fun dialogTheme(ctx: Context): Int = if (on(ctx)) R.style.Theme_MelaMur_Dialog_HC else 0
+    /** Theme overlay for dialogs: white accents on black in high contrast, else the app's. */
+    fun dialogTheme(ctx: Context): Int =
+        if (on(ctx)) R.style.ThemeOverlay_MelaMur_Dialog_HC else R.style.ThemeOverlay_MelaMur_Dialog
 }
 
-/** AlertDialog.Builder whose dialogs follow high contrast. */
-class HcDialog(ctx: Context) : AlertDialog.Builder(ctx, HighContrast.dialogTheme(ctx)) {
+/** Material 3 dialog builder whose dialogs follow high contrast. */
+class HcDialog(ctx: Context) : MaterialAlertDialogBuilder(ctx, HighContrast.dialogTheme(ctx)) {
     override fun create(): AlertDialog = HighContrast.dialog(super.create())
 }

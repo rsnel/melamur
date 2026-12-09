@@ -1,7 +1,6 @@
 package it.snel.melamur.update
 
 import android.app.Activity
-import android.app.AlertDialog
 import it.snel.melamur.HcDialog
 import it.snel.melamur.R
 import android.content.Context
@@ -95,7 +94,7 @@ class UpdateFlow(private val act: Activity) {
         val box = LinearLayout(act).apply {
             orientation = LinearLayout.VERTICAL; val p = (20 * d).toInt(); setPadding(p, p / 2, p, 0)
             addView(TextView(act).apply {
-                setTextColor(Color.rgb(176, 176, 176))
+                setTextColor(com.google.android.material.color.MaterialColors.getColor(act, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY))
                 text = (problem?.let { "$it\n\n" } ?: "") +
                     act.getString(R.string.upd_token_text)
             })

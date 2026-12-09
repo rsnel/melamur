@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material 3 colour roles, generated from the MelaMur red (#EE0000) as seed -->
+<resources>
+    <color name="md_primary">#FFB4AA</color>
+    <color name="md_onPrimary">#690002</color>
+    <color name="md_primaryContainer">#930005</color>
+    <color name="md_onPrimaryContainer">#FFDAD5</color>
+    <color name="md_secondary">#E7BDB7</color>
+    <color name="md_onSecondary">#442926</color>
+    <color name="md_secondaryContainer">#5D3F3B</color>
+    <color name="md_onSecondaryContainer">#FFDAD5</color>
+    <color name="md_tertiary">#DFC38C</color>
+    <color name="md_onTertiary">#3E2E04</color>
+    <color name="md_tertiaryContainer">#574419</color>
+    <color name="md_onTertiaryContainer">#FCDFA6</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_onError">#690005</color>
+    <color name="md_errorContainer">#93000A</color>
+    <color name="md_onErrorContainer">#FFDAD6</color>
+    <color name="md_background">#1A1110</color>
+    <color name="md_onBackground">#F1DEDC</color>
+    <color name="md_surface">#1A1110</color>
+    <color name="md_onSurface">#F1DEDC</color>
+    <color name="md_surfaceVariant">#534341</color>
+    <color name="md_onSurfaceVariant">#D8C2BE</color>
+    <color name="md_outline">#A08C8A</color>
+    <color name="md_outlineVariant">#534341</color>
+    <color name="md_surfaceContainerLowest">#140C0B</color>
+    <color name="md_surfaceContainerLow">#231918</color>
+    <color name="md_surfaceContainer">#271D1C</color>
+    <color name="md_surfaceContainerHigh">#322826</color>
+    <color name="md_surfaceContainerHighest">#3D3231</color>
+    <color name="md_surfaceDim">#1A1110</color>
+    <color name="md_surfaceBright">#423735</color>
+    <color name="md_inverseSurface">#F1DEDC</color>
+    <color name="md_inverseOnSurface">#392E2C</color>
+    <color name="md_inversePrimary">#BB1614</color>
+
+    <color name="mm_panel">#E6271D1C</color>
+</resources>

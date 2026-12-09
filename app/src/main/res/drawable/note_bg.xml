@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- short notes over the map, styled like a Material snackbar -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/md_inverseSurface" />
+    <corners android:radius="8dp" />
+</shape>

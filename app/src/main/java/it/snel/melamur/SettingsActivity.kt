@@ -1,6 +1,10 @@
 package it.snel.melamur
 
-import android.app.Activity
+import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.google.android.material.radiobutton.MaterialRadioButton
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -10,7 +14,6 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import it.snel.melamur.data.Engine
@@ -21,9 +24,11 @@ import it.snel.melamur.data.Settings
  * engine to use when debug is off, and storing the current map view as the
  * startup position. The current map view is passed in as intent extras.
  */
-class SettingsActivity : Activity() {
-    private val white = Color.WHITE
-    private val grey = Color.rgb(176, 176, 176)
+class SettingsActivity : AppCompatActivity() {
+    private fun themeColor(attr: Int) = MaterialColors.getColor(this, attr, Color.GRAY)
+    private val white by lazy { themeColor(com.google.android.material.R.attr.colorOnSurface) }
+    private val grey by lazy { themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant) }
+    private val primary by lazy { themeColor(androidx.appcompat.R.attr.colorPrimary) }
     private val d by lazy { resources.displayMetrics.density }
     private fun px(v: Float) = (v * d).toInt()
 
@@ -33,13 +38,13 @@ class SettingsActivity : Activity() {
         super.onCreate(savedInstanceState)
         HighContrast.apply(this, window)
         val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(11, 11, 11))
-            setPadding(px(20f), px(20f), px(20f), px(20f))
+            orientation = LinearLayout.VERTICAL
+            setPadding(px(24f), px(24f), px(24f), px(24f))
         }
-        root.addView(title(getString(R.string.settings_title), 22f, if (HighContrast.on(this)) Color.WHITE else Color.rgb(238, 0, 0)))
+        root.addView(title(getString(R.string.settings_title), 28f, primary).apply { setTypeface(typeface, android.graphics.Typeface.NORMAL) })
 
         // --- debug switch
-        val debug = Switch(this).apply {
+        val debug = MaterialSwitch(this).apply {
             text = getString(R.string.settings_debug); setTextColor(white); textSize = 17f
             isChecked = Settings.debug(this@SettingsActivity)
             setPadding(0, px(16f), 0, px(4f))
@@ -55,7 +60,7 @@ class SettingsActivity : Activity() {
             Engine.MCRAPTOR to R.string.engine_mcraptor)
         val current = Settings.engine(this)
         engines.forEachIndexed { i, (e, res) ->
-            group.addView(RadioButton(this).apply {
+            group.addView(MaterialRadioButton(this).apply {
                 id = View.generateViewId(); text = getString(res); setTextColor(white); textSize = 16f
                 isChecked = e == current; tag = e
             })
@@ -79,14 +84,14 @@ class SettingsActivity : Activity() {
         val lat = intent.getDoubleExtra("lat", Double.NaN)
         val lon = intent.getDoubleExtra("lon", Double.NaN)
         val scale = intent.getFloatExtra("scale", 0f)
-        root.addView(Button(this).apply {
+        root.addView(MaterialButton(this).apply {
             text = getString(R.string.settings_store_map); isEnabled = !lat.isNaN()
             setOnClickListener {
                 Settings.setStartup(this@SettingsActivity, lat, lon, scale)
                 Toast.makeText(this@SettingsActivity, R.string.settings_map_stored, Toast.LENGTH_SHORT).show()
             }
         })
-        root.addView(Button(this).apply {
+        root.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(R.string.settings_clear_map)
             setOnClickListener {
                 Settings.clearStartup(this@SettingsActivity)
@@ -94,7 +99,9 @@ class SettingsActivity : Activity() {
             }
         })
 
-        setContentView(ScrollView(this).apply { setBackgroundColor(Color.rgb(11, 11, 11)); addView(root) })
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface)); addView(root)
+        })
     }
 
     private fun title(s: String, size: Float, color: Int) = TextView(this).apply {
